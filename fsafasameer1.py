@@ -17,19 +17,18 @@ try:
     from textblob import TextBlob
     from sklearn.linear_model import LinearRegression
 except ImportError as e:
-    # If this runs, it means a library is missing. The app will stop and tell you which one.
-    st.error(f"❌ MISSING LIBRARY ERROR: {e}")
-    st.info(f"Please run this command in your terminal to fix it:")
+    st.error(f"❌ MISSING LIBRARY: {e.name}")
+    st.info("Please run this command in your terminal to fix it:")
     st.code(f"pip install {e.name}")
     st.stop()
 
 # --- 2. PAGE CONFIG (MUST BE FIRST) ---
 try:
     st.set_page_config(page_title="Forensic & Credit Risk Master", page_icon="⚖️", layout="wide")
-except Exception as e:
-    st.warning("⚠️ Note: Page config must be the first command. If you see this, check for duplicate code.")
+except:
+    pass  # Ignore if already set
 
-# --- CSS STYLING ---
+# --- 3. CSS STYLING ---
 st.markdown("""
     <style>
     .metric-card { background-color: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 5px solid #4e8cff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
@@ -37,7 +36,7 @@ st.markdown("""
     """, unsafe_allow_html=True)
 
 # ==========================================
-# LOGIC CLASSES
+# MODULES & LOGIC
 # ==========================================
 
 class FinancialEngine:
@@ -103,7 +102,6 @@ class QualitativeForensics:
         elif ratio > 0.85: return "HIGH: Boilerplate Repetition"
         return "LOW: Fresh Language"
 
-# --- HELPER FUNCTIONS ---
 @st.cache_data
 def load_red_flag_dictionary(uploaded_file=None):
     if uploaded_file:
@@ -128,12 +126,9 @@ def extract_text_fast(file):
         reader = PdfReader(file)
         # Scan first 50 pages to prevent timeout
         for i in range(min(50, len(reader.pages))):
-            page_text = reader.pages[i].extract_text()
-            if page_text:
-                text += page_text + "\n"
+            text += reader.pages[i].extract_text() + "\n"
         return text
-    except Exception as e:
-        return "" # Fail silently for UI cleanliness, handled in logic
+    except: return ""
 
 def analyze_metrics(text, red_flag_df):
     if not text: return None
@@ -182,11 +177,6 @@ if file_curr:
     # 1. PROCESS DATA
     red_flags_df = load_red_flag_dictionary(uploaded_dict)
     text_curr = extract_text_fast(file_curr)
-    
-    if not text_curr:
-        st.error("⚠️ Error: Could not extract text from the PDF. It might be scanned (images) or encrypted.")
-        st.stop()
-        
     metrics_curr = analyze_metrics(text_curr, red_flags_df)
     
     text_prev = extract_text_fast(file_prev) if file_prev else None
